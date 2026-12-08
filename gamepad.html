@@ -116,7 +116,9 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
   <div class="row"><label>حساسية الدوران</label><input type="range" id="sTurn" min="30" max="100" step="5"><output id="oTurn"></output></div>
   <div class="row"><label>نسبة الوضع البطيء</label><input type="range" id="sSlow" min="20" max="70" step="5"><output id="oSlow"></output></div>
   <div class="row"><label>زاوية التسديد (حتى 80°)</label><input type="range" id="sAng" min="30" max="80" step="5"><output id="oAng"></output></div>
-  <div class="row"><label>سرعة التسديد القوي</label><input type="range" id="sKs" min="800" max="2000" step="100"><output id="oKs"></output></div>
+  <div class="row"><label>قوة التسديد القوي</label><input type="range" id="sKp" min="30" max="100" step="5"><output id="oKp"></output></div>
+  <div class="row"><label>قوة التمريرة</label><input type="range" id="sPp" min="10" max="80" step="5"><output id="oPp"></output></div>
+  <div class="row"><label>الرجوع للخلف قبل الضربة</label><input type="range" id="sWu" min="0" max="40" step="5"><output id="oWu"></output></div>
   <div class="row"><label>اتجاه فتح الذراع</label><div class="seg" id="segDir"><button data-v="1">موجب +</button><button data-v="-1">سالب −</button></div></div>
   <div class="row"><label>عكس اتجاه الأمام</label><div class="seg" id="segInv"><button data-v="0">لا</button><button data-v="1">نعم</button></div></div>
   <div class="row"><label>تبديل اليمين واليسار</label><div class="seg" id="segSwap"><button data-v="0">لا</button><button data-v="1">نعم</button></div></div>
@@ -171,11 +173,11 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
   const $ = id => document.getElementById(id);
 
   // ---------- settings ----------
-  const DEF = {max:1000, turn:70, slow:40, ang:70, ks:1500, dir:1, inv:0, swap:0, expo:50, acc:3000, gyro:1, gsign:1};
+  const DEF = {max:1000, turn:70, slow:40, ang:60, ks:1500, kp:100, pp:35, wu:20, dir:1, inv:0, swap:0, expo:50, acc:3000, gyro:1, gsign:1};
   let S = {...DEF};
   try { Object.assign(S, JSON.parse(localStorage.getItem('mrcSettings') || '{}')); } catch(e) {}
   const save = () => { try { localStorage.setItem('mrcSettings', JSON.stringify(S)); } catch(e) {} if (typeof sendConfig === 'function') sendConfig(); };
-  const sliders = [['sMax','oMax','max',''],['sTurn','oTurn','turn','%'],['sSlow','oSlow','slow','%'],['sAng','oAng','ang','°'],['sKs','oKs','ks',''],['sExpo','oExpo','expo','%'],['sAcc','oAcc','acc','']];
+  const sliders = [['sMax','oMax','max',''],['sTurn','oTurn','turn','%'],['sSlow','oSlow','slow','%'],['sAng','oAng','ang','°'],['sKp','oKp','kp','%'],['sPp','oPp','pp','%'],['sWu','oWu','wu','°'],['sExpo','oExpo','expo','%'],['sAcc','oAcc','acc','']];
   sliders.forEach(([s,o,k,u]) => {
     const el = $(s), out = $(o);
     el.value = S[k]; out.textContent = S[k] + u;
@@ -340,8 +342,8 @@ select{background:var(--bg);color:var(--text);border:1px solid var(--line);borde
     if (!connected) return toast('غير متصل');
     const now = Date.now(); if (now - lastKick < 350) return; lastKick = now;
     const ang = Math.round(S.ang * (power === 'soft' ? 0.6 : 1)) * S.dir;
-    const spd = power === 'soft' ? 600 : S.ks;
-    sendLine(`K,${ang},${spd}`);
+    const pw = power === 'soft' ? S.pp : S.kp;      // قوة الضربة كنسبة من قدرة المحرك
+    sendLine(`K,${ang},${pw},${S.wu}`);
   }
   const press = (id, fn) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('pressed'); fn(); });
     ['pointerup','pointercancel','pointerleave'].forEach(t => b.addEventListener(t, () => b.classList.remove('pressed'))); };
